@@ -91,4 +91,34 @@ describe("ProgressController", () => {
     expect(next.messages.length).toBe(before.messages.length + 1);
     expect(next.messages.at(-1)?.content).toContain("step-001");
   });
+
+  it("applyUserMessage / applyAgentMessage / applyPlan append messages and notify", () => {
+    const controller = new ProgressController();
+    const notified: number[] = [];
+    controller.onStateChange((s) => notified.push(s.messages.length));
+
+    controller.applyUserMessage("verify login");
+    controller.applyAgentMessage("Planning...");
+    controller.applyPlan([
+      {
+        id: "step-001",
+        title: "Open app",
+        goal: "Open app",
+        action: "launch_app",
+        tools: ["launch_app"],
+        expectedEvidence: ["screenshot"],
+        passCriteria: ["home visible"],
+        status: "pending",
+        evidenceIds: [],
+        report: ""
+      }
+    ]);
+
+    const msgs = controller.state.messages.map((m) => m.content);
+    expect(msgs).toContain("verify login");
+    expect(msgs).toContain("Planning...");
+    expect(msgs.some((m) => m.startsWith("Plan (1 step") && m.includes("Open app"))).toBe(true);
+    // Notified on each of the 3 manual updates.
+    expect(notified.length).toBeGreaterThanOrEqual(3);
+  });
 });

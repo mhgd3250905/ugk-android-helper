@@ -1,3 +1,4 @@
+import type { ActionStep } from "../domain/types.js";
 import type { DeviceRunEvent, DeviceRunOptions, DeviceRunResult } from "../runtime/device-run.js";
 import { runDeviceVerification } from "../runtime/device-run.js";
 import {
@@ -72,6 +73,29 @@ export class ProgressController {
   /** Apply an event, store it, and notify listeners. */
   private handle(event: DeviceRunEvent) {
     this._state = this.applyEvent(event);
+    for (const listener of this.listeners) listener(this._state);
+  }
+
+  /** Record a user-submitted requirement message. */
+  applyUserMessage(content: string): void {
+    this._state = appendMessage(this._state, { role: "user", content });
+    for (const listener of this.listeners) listener(this._state);
+  }
+
+  /** Record an agent status message (e.g. "Planning..."). */
+  applyAgentMessage(content: string): void {
+    this._state = appendMessage(this._state, { role: "agent", content });
+    for (const listener of this.listeners) listener(this._state);
+  }
+
+  /** Record a planned action chain as an agent message. */
+  applyPlan(steps: ActionStep[]): void {
+    this._state = appendMessage(this._state, {
+      role: "agent",
+      content: `Plan (${steps.length} step${steps.length === 1 ? "" : "s"}): ${steps
+        .map((s, i) => `${i + 1}. ${s.title}`)
+        .join(" | ")}`
+    });
     for (const listener of this.listeners) listener(this._state);
   }
 

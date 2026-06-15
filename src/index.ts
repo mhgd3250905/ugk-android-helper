@@ -17,7 +17,7 @@ export function createCli() {
         return;
       }
 
-      await startTui(workspace);
+      await startTui({ workspace });
     });
 
   program
