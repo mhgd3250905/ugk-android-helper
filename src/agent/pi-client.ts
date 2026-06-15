@@ -1,5 +1,6 @@
 import { createAgentSession, type AgentSessionEvent } from "@earendil-works/pi-coding-agent";
 import type { PiAgentClient } from "./pi-agent.js";
+import type { PlanningClient } from "./main-agent-planner.js";
 
 type CreateAgentSessionOptions = Parameters<typeof createAgentSession>[0];
 
@@ -35,6 +36,22 @@ export class PiSdkClient implements PiAgentClient {
       session.dispose();
     }
   }
+}
+
+/**
+ * Creates a PlanningClient backed by a no-tools pi-coding-agent session,
+ * suitable for the MainAgentPlanner. Tools are disabled so the agent only
+ * produces a plan and cannot execute device actions.
+ */
+export function createMainAgentPlanningClient(
+  sessionOptions?: CreateAgentSessionOptions
+): PlanningClient {
+  const client = new PiSdkClient({ noTools: "all", ...sessionOptions });
+  return {
+    async prompt(text: string): Promise<string> {
+      return client.complete(text);
+    }
+  };
 }
 
 function extractDelta(event: AgentSessionEvent): string | undefined {

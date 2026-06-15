@@ -70,4 +70,37 @@ describe("ActionChainRuntime", () => {
     expect(result).toEqual([]);
     expect(runner.order).toEqual([]);
   });
+
+  describe("onStep callback", () => {
+    it("emits a before event (status running) and after event per step", async () => {
+      const runner = new RecordingRunner((id) => (id === "step-2" ? "pass" : "pass"));
+      const events: { phase: string; id: string; status: string }[] = [];
+      const runtime = new ActionChainRuntime(runner);
+      await runtime.execute([makeStep("step-1"), makeStep("step-2")], {
+        onStep: (event) => events.push({ phase: event.phase, id: event.step.id, status: event.step.status })
+      });
+      expect(events).toEqual([
+        { phase: "before", id: "step-1", status: "running" },
+        { phase: "after", id: "step-1", status: "pass" },
+        { phase: "before", id: "step-2", status: "running" },
+        { phase: "after", id: "step-2", status: "pass" }
+      ]);
+    });
+
+    it("does not emit after for steps that never run (stop on fail)", async () => {
+      const runner = new RecordingRunner((id) => (id === "step-1" ? "fail" : "pass"));
+      const events: string[] = [];
+      const runtime = new ActionChainRuntime(runner);
+      await runtime.execute([makeStep("step-1"), makeStep("step-2")], {
+        onStep: (event) => events.push(`${event.phase}:${event.step.id}:${event.step.status}`)
+      });
+      expect(events).toEqual(["before:step-1:running", "after:step-1:fail"]);
+    });
+
+    it("omits callbacks entirely when not provided (backward compatible)", async () => {
+      const runner = new RecordingRunner();
+      const result = await new ActionChainRuntime(runner).execute([makeStep("step-1")]);
+      expect(result.map((s) => s.status)).toEqual(["pass"]);
+    });
+  });
 });

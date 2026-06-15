@@ -88,4 +88,52 @@ describe("runDeviceVerification", () => {
       })
     ).rejects.toThrow(/no android device/i);
   });
+
+  it("emits phase events in order: device, app, plan, steps, report", async () => {
+    const workspace = await mkdtemp(join(tmpdir(), "ugk-"));
+    const requirement = join(workspace, "two.md");
+    await writeFile(requirement, "First check\nSecond check\n", "utf8");
+
+    const fakeAdb = {
+      calls: [] as string[][],
+      async run(args: string[]): Promise<string> {
+        if (args.join(" ") === "devices") return "List of devices attached\nDEV1\tdevice\n";
+        if (args.includes("uiautomator")) return "dumped";
+        if (args.join(" ").includes("cat /sdcard/window.xml")) return "<hierarchy />";
+        if (args.join(" ").includes("dumpsys window"))
+          return "mCurrentFocus=Window{u0 com.app/.Main}";
+        return "";
+      },
+      async runBinary(): Promise<Buffer> {
+        return Buffer.from("png");
+      }
+    };
+
+    const events: string[] = [];
+    const result = await runDeviceVerification({
+      workspace,
+      requirementPath: requirement,
+      label: "events",
+      createAdbRunner: () => fakeAdb,
+      onEvent: (e) => {
+        if (e.phase === "step") {
+          events.push(`step:${e.stepPhase}:${e.step.id}:${e.step.status}`);
+        } else {
+          events.push(e.phase);
+        }
+      }
+    });
+
+    expect(events).toEqual([
+      "device",
+      "app",
+      "plan",
+      "step:before:step-001:running",
+      "step:after:step-001:unknown",
+      "step:before:step-002:running",
+      "step:after:step-002:unknown",
+      "report"
+    ]);
+    expect(result.run.deviceId).toBe("DEV1");
+  });
 });
