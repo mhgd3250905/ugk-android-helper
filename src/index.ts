@@ -2,6 +2,8 @@
 import { Command } from "commander";
 import { pathToFileURL } from "node:url";
 import { startTui } from "./tui/app.js";
+import type { Planner } from "./agent/planner.js";
+import { DeterministicPlanner } from "./agent/planner.js";
 import { runLocalVerification } from "./runtime/local-run.js";
 import { runDeviceVerification } from "./runtime/device-run.js";
 
@@ -11,13 +13,18 @@ export function createCli() {
     .description("Android real-device verification TUI")
     .argument("[workspace]", "workspace path", ".")
     .option("--no-tui", "run a smoke check without opening the TUI")
-    .action(async (workspace: string, options: { tui: boolean }) => {
+    .option("--no-agent", "use the deterministic planner instead of the pi agent (no auth needed)")
+    .action(async (workspace: string, options: { tui: boolean; agent: boolean }) => {
       if (!options.tui) {
         console.log(`ugk-android-helper workspace=${workspace}`);
         return;
       }
 
-      await startTui({ workspace });
+      const deterministic: Planner = new DeterministicPlanner();
+      await startTui({
+        workspace,
+        plannerFactory: options.agent ? undefined : () => deterministic
+      });
     });
 
   program

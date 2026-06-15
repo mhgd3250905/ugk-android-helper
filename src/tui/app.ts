@@ -11,6 +11,7 @@ import {
 } from "@earendil-works/pi-tui";
 import { createMainAgentPlanningClient } from "../agent/pi-client.js";
 import { MainAgentPlanner } from "../agent/main-agent-planner.js";
+import type { Planner } from "../agent/planner.js";
 import { createInitialAppState } from "./app-state.js";
 import { Columns } from "./columns.js";
 import { ProgressController } from "./progress-controller.js";
@@ -19,7 +20,7 @@ import { renderLeftPanel, renderMiddlePanel, renderRightPanel } from "./render.j
 export type StartTuiOptions = {
   workspace: string;
   /** Planner to use. Defaults to MainAgentPlanner with the pi-coding-agent SDK. */
-  plannerFactory?: () => MainAgentPlanner;
+  plannerFactory?: () => Planner;
   /** Requirement path passed to verify-device (the run writes evidence here). */
   requirementPath?: string;
 };
