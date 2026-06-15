@@ -3,6 +3,7 @@ import { Command } from "commander";
 import { pathToFileURL } from "node:url";
 import { startTui } from "./tui/app.js";
 import { runLocalVerification } from "./runtime/local-run.js";
+import { runDeviceVerification } from "./runtime/device-run.js";
 
 export function createCli() {
   const program = new Command()
@@ -31,6 +32,24 @@ export function createCli() {
         requirementPath,
         label: options.label
       });
+      console.log(`Report written: ${result.reportPath}`);
+      console.log(`Run manifest: ${result.runJsonPath}`);
+    });
+
+  program
+    .command("verify-device")
+    .description("verify against a real Android device: capture screenshot/UI/activity evidence per step")
+    .argument("<requirementPath>", "requirement markdown file")
+    .option("--workspace <path>", "workspace path", ".")
+    .option("--label <label>", "run label", "device-verification")
+    .action(async (requirementPath: string, options: { workspace: string; label: string }) => {
+      const result = await runDeviceVerification({
+        workspace: options.workspace,
+        requirementPath,
+        label: options.label
+      });
+      console.log(`Device: ${result.run.deviceId}`);
+      console.log(`App: ${result.run.app?.packageName}${result.run.app?.activity ? `/${result.run.app.activity}` : ""}`);
       console.log(`Report written: ${result.reportPath}`);
       console.log(`Run manifest: ${result.runJsonPath}`);
     });
